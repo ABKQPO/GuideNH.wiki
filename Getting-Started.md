@@ -11,7 +11,7 @@ wiki/resourcepack/
         `-- guidenh/
             |-- assets/
             |   `-- example_structure.snbt
-            `-- en_us/
+            `-- _en_us/
                 `-- index.md
 ```
 
@@ -24,7 +24,7 @@ wiki/resourcepack/assets/guidenh/guidenh/
 ## Guide Discovery
 
 GuideNH now discovers pages directly from the resource tree. Any markdown file under
-`assets/<modid>/guidenh/<lang>/...` is part of the guide for `<modid>:guidenh`.
+`assets/<modid>/guidenh/_<lang>/...` is part of the guide for `<modid>:guidenh`.
 `index.md` is still the conventional start page and the recommended place to begin.
 
 ## First Page
@@ -58,7 +58,7 @@ Without navigation frontmatter, the page can still exist and be linked to direct
 Place page-local assets next to the page file:
 
 ```text
-wiki/resourcepack/assets/guidenh/guidenh/en_us/test1.png
+wiki/resourcepack/assets/guidenh/guidenh/_en_us/test1.png
 ```
 
 Reference them relatively from markdown:

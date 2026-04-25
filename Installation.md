@@ -12,15 +12,15 @@ The built-in example guide now lives directly under:
 
 The example guide content then continues inside language folders such as:
 
-- `wiki/resourcepack/assets/guidenh/guidenh/en_us/`
-- `wiki/resourcepack/assets/guidenh/guidenh/zh_cn/`
+- `wiki/resourcepack/assets/guidenh/guidenh/_en_us/`
+- `wiki/resourcepack/assets/guidenh/guidenh/_zh_cn/`
 
 ## Build Output
 
 During `processResources`, the project copies everything under `wiki/resourcepack/assets/` directly into the mod jar resource tree. The bundled guide therefore ships inside the jar as normal mod resources such as:
 
-- `assets/guidenh/guidenh/en_us/index.md`
-- `assets/guidenh/guidenh/zh_cn/index.md`
+- `assets/guidenh/guidenh/_en_us/index.md`
+- `assets/guidenh/guidenh/_zh_cn/index.md`
 - `assets/guidenh/guidenh/assets/example_structure.snbt`
 
 ## Development Loop
