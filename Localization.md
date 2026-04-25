@@ -7,17 +7,16 @@ GuideNH supports localized guide pages and localized guide assets.
 Runtime localization is folder-based:
 
 ```text
-wiki/resourcepack/assets/<namespace>/guides/<guide_namespace>/<guide_id>/
-├─ _manifest.json
-├─ en_us/
-│  └─ index.md
-└─ zh_cn/
-   └─ index.md
+wiki/resourcepack/assets/<modid>/guidenh/
+|-- en_us/
+|   `-- index.md
+`-- zh_cn/
+    `-- index.md
 ```
 
 ## Page Lookup Order
 
-For each manifest entry, GuideNH tries:
+For each requested page id, GuideNH tries:
 
 1. `<current language>/<page>`
 2. `<page>` without a language folder
@@ -49,16 +48,15 @@ GuideNH exposes a client configuration option named `Ignore Guide Translations`.
 
 - always keep one fully complete default language
 - translate pages first, then translate assets only when text is embedded in the asset
-- use the same manifest page list across languages
 - avoid language-specific asset filenames when a rooted shared asset would do
 
 ## Example
 
 ```text
-wiki/resourcepack/assets/guidenh/guides/guidenh/guidenh/en_us/index.md
-wiki/resourcepack/assets/guidenh/guides/guidenh/guidenh/zh_cn/index.md
-wiki/resourcepack/assets/guidenh/guides/guidenh/guidenh/en_us/test1.png
-wiki/resourcepack/assets/guidenh/guides/guidenh/guidenh/zh_cn/test1.png
+wiki/resourcepack/assets/guidenh/guidenh/en_us/index.md
+wiki/resourcepack/assets/guidenh/guidenh/zh_cn/index.md
+wiki/resourcepack/assets/guidenh/guidenh/en_us/test1.png
+wiki/resourcepack/assets/guidenh/guidenh/zh_cn/test1.png
 ```
 
 ## Related Pages

@@ -17,8 +17,8 @@ GuideNH already ships a runtime example guide in `wiki/resourcepack/`. This page
 
 | Runtime file | Purpose |
 | --- | --- |
-| `wiki/resourcepack/assets/guidenh/guides/guidenh/guidenh/en_us/test1.png` | page-local image example |
-| `wiki/resourcepack/assets/guidenh/guides/guidenh/guidenh/assets/example_structure.snbt` | rooted shared structure asset for `<ImportStructure>` |
+| `wiki/resourcepack/assets/guidenh/guidenh/en_us/test1.png` | page-local image example |
+| `wiki/resourcepack/assets/guidenh/guidenh/assets/example_structure.snbt` | rooted shared structure asset for `<ImportStructure>` |
 
 ## Example Snippets
 
