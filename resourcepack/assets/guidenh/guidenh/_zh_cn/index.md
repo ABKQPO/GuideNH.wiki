@@ -53,6 +53,32 @@ navigation:
 <Recipe id="minecraft:missingrecipe" fallbackText="该配方未注册。" />
 <RecipeFor id="minecraft:iron_pickaxe" />
 
+<GameScene zoom={4} interactive={true}>
+  <Block id="minecraft:grass" />
+  <Entity id="minecraft:sheep" y="1" data="{Color:2}" />
+</GameScene>
+
+<GameScene zoom={4} interactive={true}>
+  <Block id="minecraft:grass" />
+  <Entity
+    id="player"
+    y="1"
+    name="Circulation_"
+    headRotation="0 20 0"
+    rightArmRotation="-35 0 0"
+    leftArmRotation="10 0 -12"
+    rightLegRotation="8 0 0"
+    leftLegRotation="-8 0 0"
+    capeRotation="12 0 0"
+  />
+</GameScene>
+
+<GameScene zoom={4} interactive={true}>
+  <Block id="minecraft:grass" />
+  <Entity id="player" y="1" name="Huan_F" showName={true} showCape={true} />
+  <Entity id="player" x="2" y="1" showName={false} showCape={false} />
+</GameScene>
+
 <GameScene zoom={2} interactive={true}>
   <Block id="minecraft:log" />
   <Block id="minecraft:log" x="1" />
@@ -256,6 +282,21 @@ navigation:
   <Block id="minecraft:iron_block" x="1" z="1" />
   <Block id="minecraft:iron_block" x="2" z="1" />
   <Block id="minecraft:gold_block" y="1" x="1" z="1" />
+</GameScene>
+
+StructureLib 导入示例：
+
+<GameScene width="384" height="256" zoom={4} interactive={true}>
+  <ImportStructureLib controller="botanichorizons:automatedCraftingPool" />
+</GameScene>
+
+将光标移到 StructureLib 结构方块上可以看到额外的结构说明；按住 `Shift` 会展开候选替换方块。如果该结构提供仓室或信道元数据，还会自动出现仓室高亮按钮和底部滑条。
+
+导入结构后移除方块示例：
+
+<GameScene width="384" height="256" zoom={4} interactive={true}>
+  <ImportStructure src="/assets/example_structure.snbt" />
+  <RemoveBlocks id="minecraft:glowstone" />
 </GameScene>
 
 ## 不同大小的 ItemStack 渲染测试
