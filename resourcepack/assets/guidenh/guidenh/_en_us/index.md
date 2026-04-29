@@ -16,7 +16,15 @@ navigation:
 
 Welcome to the world of <ItemImage id="minecraft:stone" />, <PlayerName />!
 
-Keybinding Test: <KeyBind id="key.jump" />. Unbound key: <KeyBind id="key.attack" />.
+Keybinding Test: jump = <KeyBind id="key.jump" />, attack = <KeyBind id="key.attack" />, GuideNH hotkey = <KeyBind id="key.guidenh.open_guide" />.
+
+Comment Test: visible before. {/* hidden inline comment */} visible after.
+
+Comment Block Test:
+{/*
+This whole block is ignored by the parser.
+*/}
+Still visible after the multiline comment.
 
 You may ~~need~~ a <Color color="#ff0000">door</Color> <Color id="RED">door</Color>!
 
@@ -212,6 +220,18 @@ The small icon in the top-left shows which "recipe pool" the entry belongs to (s
 - Wildcard `ANY`: <ItemImage id="minecraft:dye:ANY" /> dye
 - Concrete meta: <ItemImage id="minecraft:wool:14" /> red wool
 - Carrying NBT (bare identifiers can skip quotes in SNBT): <ItemImage id="minecraft:written_book:0:{title:TestBook,author:GuideNH}" />
+
+**Ore dictionary attribute samples:**
+
+- First match item: <ItemImage ore="ingotIron" /> iron ingot via ore name
+- First match text link: <ItemLink ore="stickWood" />
+- Block item form: <BlockImage ore="logWood" scale="3" />
+- `ore` takes precedence over `id`: <ItemImage id="minecraft:apple" ore="gemDiamond" />
+
+<GameScene width="192" height="128" zoom={5} interactive={true}>
+  <Block ore="logWood" />
+  <Block ore="logWood" x="2" meta="1" />
+</GameScene>
 
 ***
 

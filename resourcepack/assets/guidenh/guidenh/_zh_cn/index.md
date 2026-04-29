@@ -18,7 +18,15 @@ navigation:
 
 欢迎来到 <ItemImage id="minecraft:stone" /> 的世界，<PlayerName />！
 
-按键测试：<KeyBind id="key.jump" />。未绑定的按键：<KeyBind id="key.attack" />。
+按键测试：跳跃 = <KeyBind id="key.jump" />，攻击 = <KeyBind id="key.attack" />，GuideNH 热键 = <KeyBind id="key.guidenh.open_guide" />。
+
+注释测试：前面的文字可见。{/* 这是一段会被忽略的行内注释 */}后面的文字也可见。
+
+注释块测试：
+{/*
+这整个注释块都会被解析器忽略。
+*/}
+多行注释之后的文字仍然会显示。
 
 你 ~~或许~~ 需要一扇 <Color color="#ff0000">门</Color> <Color id="RED">门</Color>！
 
@@ -214,6 +222,18 @@ navigation:
 - 通配符 `ANY`：<ItemImage id="minecraft:dye:ANY" /> 染料
 - 具体 meta：<ItemImage id="minecraft:wool:14" /> 红色羊毛
 - 携带 NBT（SNBT 中裸标识符可省略引号）：<ItemImage id="minecraft:written_book:0:{title:TestBook,author:GuideNH}" />
+
+**矿辞 `ore` 属性测试：**
+
+- 第一个匹配到的物品：<ItemImage ore="ingotIron" /> 铁锭
+- 第一个匹配到的文本链接：<ItemLink ore="stickWood" />
+- 方块物品形态：<BlockImage ore="logWood" scale="3" />
+- `ore` 优先于 `id`：<ItemImage id="minecraft:apple" ore="gemDiamond" />
+
+<GameScene width="192" height="128" zoom={5} interactive={true}>
+  <Block ore="logWood" />
+  <Block ore="logWood" x="2" meta="1" />
+</GameScene>
 
 ***
 
