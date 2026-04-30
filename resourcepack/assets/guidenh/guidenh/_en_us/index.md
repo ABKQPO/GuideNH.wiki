@@ -61,7 +61,8 @@ You may ~~need~~ a <Color color="#ff0000">door</Color> <Color id="RED">door</Col
 
 <GameScene zoom={4} interactive={true}>
   <Block id="minecraft:grass" />
-  <Entity id="minecraft:sheep" y="1" data="{Color:2}" />
+  <Entity id="minecraft:sheep" y="1" baby={true} data="{Color:14}" />
+  <Entity id="minecraft:zombie" x="1.5" y="1" baby={true} />
 </GameScene>
 
 <GameScene zoom={4} interactive={true}>
@@ -69,6 +70,7 @@ You may ~~need~~ a <Color color="#ff0000">door</Color> <Color id="RED">door</Col
   <Entity
     id="player"
     y="1"
+    baby={true} 
     name="Circulation_"
     headRotation="0 20 0"
     rightArmRotation="-35 0 0"
@@ -83,6 +85,24 @@ You may ~~need~~ a <Color color="#ff0000">door</Color> <Color id="RED">door</Col
   <Block id="minecraft:grass" />
   <Entity id="player" y="1" name="Huan_F" showName={true} showCape={true} />
   <Entity id="player" x="2" y="1" showName={false} showCape={false} />
+</GameScene>
+
+<GameScene zoom={4} interactive={true}>
+  <Block id="minecraft:grass" />
+  <Entity
+    id="player"
+    y="1"
+    name="Circulation_"
+    data='{Inventory:[{Slot:102b,id:"etfuturum:elytra",Count:1b}]}'
+  />
+  <Entity
+    id="player"
+    x="2"
+    y="1"
+    baby={true}
+    name="Circulation_"
+    data='{Inventory:[{Slot:102b,id:"etfuturum:elytra",Count:1b}]}'
+  />
 </GameScene>
 
 <GameScene zoom={2} interactive={true}>
