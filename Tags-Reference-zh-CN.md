@@ -30,6 +30,7 @@
 | `<ItemImage>` | 行内物品图标 | `id` 或 `ore`，`scale`，`noTooltip`，`yOffset` |
 | `<ItemLink>` | 物品 tooltip + 可选导航链接 | `id` 或 `ore` |
 | `<CommandLink>` | 可点击的聊天命令链接 | `command`, `title`, `close` |
+| `<QuestLink>` | BetterQuesting 任务链接，按任务状态自动调整样式（兼容标签，仅当 BetterQuesting 已加载时注册） | `id`, `text` |
 
 ## 块级标签
 
@@ -37,6 +38,7 @@
 | --- | --- | --- |
 | `<div>` | 透传块包装器 | 无 |
 | `<details>` | 可折叠运行时块 | `open` |
+| `<FileTree>` | 目录树式大纲（带连接线） | `indent`、`gap` |
 | `<Row>` | 横向 flex 布局 | `gap`, `alignItems`, `fullWidth`, `width` |
 | `<Column>` | 纵向 flex 布局 | `gap`, `alignItems`, `fullWidth`, `width` |
 | `<FootnoteList>` | 运行时 Markdown 脚注使用的限宽脚注容器 | `width` |
@@ -53,8 +55,11 @@
 | `<LineChart>` | 折线图（类别或数值 X 轴） | `categories`, `numericX`, `showPoints`, `xAxis*`, `yAxis*` |
 | `<PieChart>` | 饼图 | `startAngle`, `clockwise`, `legend`, `labelPosition` |
 | `<ScatterChart>` | XY 散点图 | `xAxis*`, `yAxis*`, `legend`, `labelPosition` |
+| `<FunctionGraph>` | Desmos 风格的多曲线函数图 | `width`, `height`, `xRange` / `yRange`, `quadrants`, `showGrid`, `showAxes` |
+| `<Function>` | 单曲线简写，等价于只含一个 `<Plot>` 的 `<FunctionGraph>` | `expr`，及全部 `<FunctionGraph>` 面板属性 |
 | `<Recipe>`, `<RecipeFor>`, `<RecipesFor>` | 配方渲染器 | 详见 [配方](Recipes-zh-CN) |
 | `<GameScene>`, `<Scene>` | 3D 指南场景 | 详见 [GameScene](GameScene-zh-CN) |
+| `<QuestCard>` | 块级 BetterQuesting 任务摘要卡片（兼容标签，仅当 BetterQuesting 已加载时注册） | `id`, `show_desc` |
 
 ## 标签细节
 
@@ -107,6 +112,41 @@ Water is H<sub>2</sub>O and x<sup>2</sup> is a square.
 Hidden-by-default body text
 </details>
 ````
+
+### `<FileTree>`
+
+渲染目录树式大纲，并依据每行前缀符号绘制真实的连接线。前缀同时支持 Unicode 框线（`│ ├ └ ─`）与 ASCII 形式（`| +-- \-- ` / 4 个空格），可任意混用。每行的文本部分支持常规行内 Markdown（链接、**加粗**、`代码` 等）。等价语法是 ` ```tree ` / ` ```filetree ` 围栏代码块。
+
+````md
+<FileTree indent="14" gap="0">
+project
+├── src
+│   ├── **main**
+│   │   └── [App.java](./index.md)
+│   └── *test*
+└── `README.md`
+</FileTree>
+````
+
+可在每行开头加入可选图标指令：
+
+- `{:icon=文本}` — 简短的文本图标
+- `{:iconPng=path/to/file.png}` — PNG 资源（按当前页面解析路径）
+- `{:iconItem=modid:item_id[:meta][:{snbt}]}` — Minecraft 物品图标。可选 `meta` 为损词值（`*` 表示通配）；可选末尾 `:{snbt}` 能附加 SNBT 到物品。
+
+````md
+```filetree
+world
+|-- {:iconItem=minecraft:grass} 草地生物群系
+|   \-- {:icon=树} 橡木森林
+\-- {:iconPng=test1.png} 示例资源
+```
+````
+
+属性：
+
+- `indent` — 每层缩进像素数（默认 `14`）
+- `gap` — 行间额外像素数（默认 `0`）
 
 ### `<Color>`
 
@@ -424,3 +464,75 @@ gold,17
 ### `<ScatterChart>`
 
 仅绘制数据点；`<Series>` 必须使用 `points` 属性。X 轴始终为数值轴。
+
+## 函数图
+
+`<FunctionGraph>` 与单曲线简写 `<Function>` 渲染交互式 Desmos 风格面板。同一面板也可通过 ` ```funcgraph ` 围栏代码块写出，详细示例见运行时 [Markdown 示例](resourcepack/assets/guidenh/guidenh/_zh_cn/markdown.md)。
+
+面板属性（容器、简写、围栏首行通用）：
+
+- `width` / `height`（默认 `320` × `220`）
+- `title`、`background`、`border`、`axisColor`、`gridColor`
+- `showGrid` / `showAxes`（默认 `true`）
+- `xRange="a..b"`（或 `xMin` / `xMax` 分写），`xStep` 控制刻度间距；Y 轴同理
+- `quadrants="1,2,3,4"` 或 `quadrants="all"` 强制可见象限；不写则默认仅第一象限，并在采样发现 `y < 0` 时自动追加第三、第四象限
+
+曲线子节点（`<Plot>` / `<Function>`）：
+
+- `expr="..."`：表达式。支持 `+ - * / % ^`、后缀阶乘 `!`（gamma 推广至实数）、`|x|` 绝对值、`√`/`sqrt`、`∛`/`cbrt`、隐式乘法以及常量 `pi`、`tau`、`e`、`phi`。内建调用覆盖常规 trig/log/exp/rounding 函数，并提供双参数 `atan2`、`min`、`max`、`pow`、`hypot`、`mod`。
+- `inverse={true}` 将表达式解释为 `x = f(y)` 并旋转曲线。
+- `domain="a..b"`（x 上下界简写）或逗号分隔的比较子句，如 `x>=0, x<5`。
+- `color`、`label`。设置了非空 `label` 的曲线会自动出现在面板下方的图例里：一个小色块加曲线名，按从左到右排列，宽度不够时自动换到下一行。
+
+标记点（`<Point>`）：
+
+- 显式坐标：`x="..."` + `y="..."`。
+- 锚定到曲线：`plot="N"` 配合 `atX="v"` 或 `atY="v"`（运行时在该曲线 x 域上二分求解）。
+- 可选 `color`、`label`。
+
+交互：鼠标悬停曲线会高亮该曲线；按住可沿曲线滑动一个标记点。提示框第一行显示表达式，第二行显示 `(x, y)`；默认锚定在该点正上方，顶部空间不足时自动翻到下方。
+
+## BetterQuesting 兼容标签
+
+`<QuestLink>` 与 `<QuestCard>` 仅在 BetterQuesting 模组已加载时才会被注册。详细说明位于 [模组兼容](Mod-Compatibility-zh-CN) 页面，下面给出常用用法摘要。
+
+### `<QuestLink>`
+
+指向 BetterQuesting 任务的行内链接。点击时默认打开 BetterQuesting 任务 GUI；若该任务的 UUID 出现在某个指南页的 `quest_ids` 前言中，则改为跳转到该页面。
+
+| 属性 | 含义 |
+| --- | --- |
+| `id` | 必填，任务 UUID |
+| `text` | 可选，覆盖显示文本 |
+
+按玩家进度在编译时决定外观：
+
+- 已可见 / 已完成的任务渲染为可点击链接（已完成的会被染为绿色并追加 `✓`）
+- 已锁定的任务渲染为不可点击的斜体灰色占位符，使用本地化键 `guidenh.compat.bq.locked`
+- 隐藏 / 机密的任务渲染为更深的斜体占位符，使用 `guidenh.compat.bq.hidden`
+- 未知 UUID 渲染为红色占位符，使用 `guidenh.compat.bq.missing`
+
+示例：
+
+````md
+下一步请参考 <QuestLink id="01234567-89ab-cdef-0123-456789abcdef" />。
+<QuestLink id="01234567-89ab-cdef-0123-456789abcdef" text="第二阶段任务" />
+````
+
+### `<QuestCard>`
+
+块级任务摘要卡片。标题使用与 `<QuestLink>` 相同的状态相关样式；当任务对当前玩家可见时，会附带任务描述作为正文段落。
+
+| 属性 | 含义 |
+| --- | --- |
+| `id` | 必填，任务 UUID |
+| `show_desc` | 可选布尔，默认 `true`；设为 `false` 可隐藏描述正文 |
+
+卡片边框颜色随任务状态变化：已完成绿色、锁定 / 隐藏灰色、缺失红色、可见时使用标准链接色。
+
+示例：
+
+````md
+<QuestCard id="01234567-89ab-cdef-0123-456789abcdef" />
+<QuestCard id="01234567-89ab-cdef-0123-456789abcdef" show_desc="false" />
+````
