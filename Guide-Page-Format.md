@@ -259,6 +259,11 @@ GuideNH reads the first YAML frontmatter block and parses these known keys:
 | `item_ids` | list of item references | Makes the page discoverable by `<ItemLink>` |
 | `ore_ids` | list of ore dictionary names | Makes the page discoverable by ore-dictionary items (e.g. `ingotIron`, `oreCopper`) |
 | `quest_ids` | list of BetterQuesting quest UUID strings | Makes the page discoverable by `<QuestLink>` / `<QuestCard>` and by the open-guide hotkey when a quest is hovered in the BQ GUI. Only consumed when BetterQuesting is loaded. See [Mod Compatibility](Mod-Compatibility) |
+| `author` | string | Single author name. Displayed in the bottom bar. |
+| `authors` | list of strings or `{name: ...}` maps | Multiple author names. At most two are displayed; additional ones are replaced with `...`. Takes precedence over `author` if both are present. |
+| `date` | string or YYYY-MM-DD date | Content creation date. Displayed in the bottom bar. |
+| `updated` | string or YYYY-MM-DD date | Last updated date. Displayed in the bottom bar. |
+| `zoom` | positive float | Per-page content zoom multiplier (e.g. `1.5` = 150 %). Multiplied with the global `contentZoom` setting in ModConfig. Default `1.0`. |
 | any other key | any YAML value | Preserved in `additionalProperties` for extensions or tooling |
 
 ### `navigation`
@@ -268,9 +273,11 @@ GuideNH reads the first YAML frontmatter block and parses these known keys:
 | `title` | yes | string | Display name in navigation and search title fallback |
 | `parent` | no | page id | Parent page id; omitted means top-level node |
 | `position` | no | integer | Sibling sort order; default `0` |
-| `icon` | no | item id | Item icon shown in navigation/search when valid |
+| `icon` | no | item id | Item icon shown in navigation/search. Accepts `modid:name`, `modid:name:meta` (colon-separated damage/subtype), `<modid:name:meta>` (strict form; meta `32767` matches all subtypes), or `modid:name meta` (space-separated, filter-expression style). |
+| `icons` | no | list of item ids | List of item icons for animated cycling (one per second). Each entry uses the same syntax as `icon`. When present takes priority over `icon`. |
 | `icon_texture` | no | asset path | Texture icon path resolved like any other asset link |
-| `icon_components` | no | map | Parsed from frontmatter but currently unused by runtime rendering |
+| `icon_textures` | no | list of asset paths | List of texture icons for animated cycling (one per second). When present takes priority over `icon_texture`. |
+| `icon_components` | no | map | YAML map applied as NBT data to the navigation icon item. Equivalent of 1.7.10 item NBT (e.g. `display.Name` for custom item names). Applied to the `icon` field item; ignored when `icons` list is used. |
 
 ### Example Frontmatter
 
@@ -282,7 +289,27 @@ navigation:
   parent: index.md
   position: 10
   icon: minecraft:book
+  # Use meta/damage to select a specific subtype:
+  # icon: minecraft:wool:1       (orange wool, colon form)
+  # icon: <minecraft:wool:1>     (strict colon form)
+  # icon: minecraft:wool 1       (space form, filter-expression style)
+
+  # Cycling icons list — cycles one per second:
+  # icons:
+  #   - minecraft:wool:1
+  #   - minecraft:wool:4
+  #   - minecraft:wool:14
+
+  # Custom NBT on the icon item (only applies to single icon:, not icons:):
+  # icon_components:
+  #   display:
+  #     Name: "My Custom Book"
+
   icon_texture: test1.png
+  # Cycling textures:
+  # icon_textures:
+  #   - test1.png
+  #   - test2.png
 categories:
   - basics
   - examples
@@ -291,7 +318,54 @@ ore_ids:
   - oreCopper
 quest_ids:
   - 01234567-89ab-cdef-0123-456789abcdef
+author: ExampleAuthor
+date: 2024-01-15
+updated: 2024-06-01
 ```
+
+When any of `author`, `authors`, `date`, or `updated` is present, GuideNH shows a
+bottom bar in the guide screen (matching the top toolbar style) with right-aligned
+text like: *Content from MyMod, Author ExampleAuthor, Date 2024-01-15, Updated 2024-06-01*.
+
+Multiple authors example:
+```yaml
+authors:
+  - Alice
+  - Bob
+  - Charlie   # only Alice and Bob are shown, "..." appended
+```
+Or with structured entries:
+```yaml
+authors:
+  - name: Alice
+  - name: Bob
+```
+
+### `zoom`
+
+The `zoom` key lets you enlarge or shrink the content of a single page without
+affecting any other page. The value is a positive float treated as a multiplier:
+
+| Example value | Effect |
+| --- | --- |
+| `1.0` (default) | Normal size |
+| `1.5` | 150 % — content 50 % larger |
+| `0.75` | 75 % — content 25 % smaller |
+
+The per-page zoom is multiplied with the global **contentZoom** slider in
+ModConfig → GuideNH → UI. This lets server packs set a sensible baseline while
+still allowing individual pages to fine-tune layout for narrow or wide content.
+
+Example: set this page to display at 150 % of the base zoom:
+
+```yaml
+zoom: 1.5
+navigation:
+  title: My Dense Page
+```
+
+Page layout is recomputed at the zoom-adjusted width, so text wrapping and all
+block geometry remain correct at any zoom level.
 
 ## Link Resolution
 

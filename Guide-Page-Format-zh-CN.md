@@ -248,6 +248,11 @@ GuideNH 会读取第一个 YAML frontmatter 块，并解析这些已知键：
 | `item_ids` | 物品引用列表 | 让页面可被 `<ItemLink>` 发现 |
 | `ore_ids` | 矿辞名列表 | 让页面可被矿辞物品（如 `ingotIron`、`oreCopper`）索引 |
 | `quest_ids` | BetterQuesting 任务 UUID 字符串列表 | 让页面可被 `<QuestLink>` / `<QuestCard>` 以及 BQ 任务 GUI 中的打开指南快捷键发现。仅在 BetterQuesting 加载时生效。参见 [模组兼容](Mod-Compatibility-zh-CN) |
+| `author` | string | 单一作者名称。显示在底部栏中。 |
+| `authors` | 字符串列表或 `{name: ...}` 映射列表 | 多位作者名称。最多显示两位，多余的用 `...` 替代。与 `author` 同时存在时以 `authors` 为准。 |
+| `date` | 字符串或 YYYY-MM-DD 日期 | 内容创建日期。显示在底部栏中。 |
+| `updated` | 字符串或 YYYY-MM-DD 日期 | 最后更新日期。显示在底部栏中。 |
+| `zoom` | 正浮点数 | 单页内容缩放倍数（如 `1.5` 表示 150%）。与 ModConfig 中全局 `contentZoom` 设置相乘。默认 `1.0`。 |
 | 其他任意键 | 任意 YAML 值 | 保存在 `additionalProperties` 中，供扩展或工具使用 |
 
 ### `navigation`
@@ -257,9 +262,11 @@ GuideNH 会读取第一个 YAML frontmatter 块，并解析这些已知键：
 | `title` | 是 | string | 导航显示名称，也可作为搜索标题后备值 |
 | `parent` | 否 | page id | 父页面 id；省略时为顶级节点 |
 | `position` | 否 | integer | 同级排序顺序，默认 `0` |
-| `icon` | 否 | item id | 导航和搜索中显示的物品图标 |
+| `icon` | 否 | item id | 导航和搜索中显示的物品图标。支持 `modid:name`、`modid:name:meta`（冒号分隔的损伤值/子类型）、`<modid:name:meta>`（严格形式；meta `32767` 匹配所有子类型）以及 `modid:name meta`（空格分隔，过滤表达式风格）。 |
+| `icons` | 否 | item id 列表 | 循环轮播的物品图标列表（每秒切换一次）。每项语法同 `icon`。存在时优先于 `icon` 使用。 |
 | `icon_texture` | 否 | asset path | 纹理图标路径，按普通资源路径解析 |
-| `icon_components` | 否 | map | frontmatter 会解析，但当前运行时渲染尚未使用 |
+| `icon_textures` | 否 | asset path 列表 | 循环轮播的纹理图标列表（每秒切换一次）。存在时优先于 `icon_texture` 使用。 |
+| `icon_components` | 否 | map | 以 YAML map 形式写入物品 NBT 数据（1.7.10 等价实现）。例如 `display.Name` 可自定义图标物品名称。仅作用于 `icon` 字段的单个物品，`icons` 列表不支持该字段。 |
 
 ### Frontmatter 示例
 
@@ -271,7 +278,27 @@ navigation:
   parent: index.md
   position: 10
   icon: minecraft:book
+  # 使用 meta/损伤値选择特定子类型：
+  # icon: minecraft:wool:1       （橙色羊毛，冒号写法）
+  # icon: <minecraft:wool:1>     （严格尖括号写法）
+  # icon: minecraft:wool 1       （空格写法，过滤表达式风格）
+
+  # 循环图标列表——每秒切换一次：
+  # icons:
+  #   - minecraft:wool:1
+  #   - minecraft:wool:4
+  #   - minecraft:wool:14
+
+  # 为图标物品附加 NBT（仅单 icon: 有效，icons: 不适用）：
+  # icon_components:
+  #   display:
+  #     Name: "我的自定义书"
+
   icon_texture: test1.png
+  # 循环纹理列表：
+  # icon_textures:
+  #   - test1.png
+  #   - test2.png
 categories:
   - basics
   - examples
@@ -280,7 +307,51 @@ ore_ids:
   - oreCopper
 quest_ids:
   - 01234567-89ab-cdef-0123-456789abcdef
+author: 示例作者
+date: 2024-01-15
+updated: 2024-06-01
 ```
+
+当 `author`、`authors`、`date` 或 `updated` 中任意一项存在时，GuideNH 会在
+指南界面底部显示一个与顶部工具栏风格一致的底部栏，靠右对齐显示形如：
+*内容来自 我的模组，作者 示例作者，日期 2024-01-15，更新日期 2024-06-01* 的信息。
+
+多作者示例：
+```yaml
+authors:
+  - 爱丽丝
+  - 鲍勃
+  - 查理   # 只显示爱丽丝和鲍勃，后跟 ...
+```
+或使用结构化写法：
+```yaml
+authors:
+  - name: 爱丽丝
+  - name: 鲍勃
+```
+
+### `zoom`
+
+`zoom` 字段可以单独放大或缩小某一页的内容，而不影响其他页面。其值为正浮点数，作为倍数使用：
+
+| 示例值 | 效果 |
+| --- | --- |
+| `1.0`（默认） | 正常大小 |
+| `1.5` | 150%，内容放大 50% |
+| `0.75` | 75%，内容缩小 25% |
+
+单页 `zoom` 与 ModConfig → GuideNH → UI 中的全局 **contentZoom** 设置相乘生效。
+这使模组包可以设置合理的基准缩放，同时允许个别页面根据内容宽窄自行微调。
+
+示例：将本页设置为基准缩放的 150%：
+
+```yaml
+zoom: 1.5
+navigation:
+  title: 我的密集页面
+```
+
+缩放会以调整后的宽度重新计算页面布局，因此无论缩放级别如何，文字换行和所有块布局都能保持正确。
 
 ## 链接解析规则
 
