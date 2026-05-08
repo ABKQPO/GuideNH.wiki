@@ -19,6 +19,42 @@
 | `centerY` | float | auto | explicit world rotation center Y |
 | `centerZ` | float | auto | explicit world rotation center Z |
 | `interactive` | boolean expression | `true` | enables mouse interaction |
+| `allowLayerSlider` | boolean | `true` | shows the vertical layer slider |
+| `gridButtonEnabled` | boolean | `true` | shows the floor grid toggle button |
+| `showGrid` | boolean | `false` | initial visibility of the floor grid |
+
+## Debug Mode Overlays
+
+When the `enableDebugMode` option is enabled in the GuideNH mod config, the following extra
+overlays become available in the 3D scene preview.
+
+### Grid Coordinate Labels
+
+When debug mode is **on** and the floor grid is **visible**, coordinate labels are rendered
+below each grid line:
+
+- **X-axis numbers** are shown along the near edge of the grid (north/−Z edge in the default
+  `isometric-north-east` camera).  Each integer X world-coordinate receives a label.
+- **Z-axis numbers** are shown along the near edge of the grid (east/+X edge).  Each integer
+  Z world-coordinate receives a label.
+- **Cardinal direction initials** (`N`, `S`, `E`, `W`) are drawn at the midpoint of each
+  respective grid edge.
+
+Coordinates follow the actual world X/Z values stored in the scene level, so they can be
+negative when the structure contains blocks with negative coordinates.
+
+The grid toggle button is **always enabled** while debug mode is active, regardless of the
+`gridButtonEnabled` attribute, so you can show or hide the grid and its labels at any time.
+The default grid visibility (`showGrid`) is not affected.
+
+### Block Coordinate Tooltip
+
+When debug mode is **on** and the cursor hovers over a block inside the scene, a second
+tooltip is rendered above the primary block tooltip, showing the world-space block position
+as `X, Y, Z` in gold text.
+
+If the coordinate tooltip would be clipped at the top of the screen it automatically snaps
+below the cursor area instead (magnetic snapping).
 
 ## Perspective Presets
 
@@ -29,6 +65,66 @@ Accepted `perspective` values:
 - `up`
 
 Unknown values fall back to `isometric-north-east`.
+
+## Content Embedding and Text Wrapping
+
+Any block-level tag — including `<GameScene>` — supports two optional attributes that control
+how it is embedded in the page, mirroring Microsoft Word's "Text Wrapping" options.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `wrap` | `inline` · `square` · `tight` · `through` · `top-bottom` · `behind` · `front` | `inline` | Text-wrapping mode |
+| `align` | `left` · `center` · `right` | `left` | Horizontal alignment |
+
+### Wrap modes
+
+| Mode | Word equivalent | Effect |
+| --- | --- | --- |
+| `inline` | In line with text | Default flow: scene occupies its own vertical slot (嵌入型) |
+| `square` | Square | Scene floats left or right; surrounding text wraps in a rectangle around it (方形环绕) |
+| `tight` | Tight | Tighter wrap; equivalent to `square` in this layout system (紧密型) |
+| `through` | Through | Through-wrap; equivalent to `square` in this layout system (穿越型) |
+| `top-bottom` | Top and Bottom | Text only above and below, not beside; respects `align` for horizontal placement (上下型) |
+| `behind` | Behind text | Block renders behind surrounding text; respects `align` (衬于文字下方) |
+| `front` | In front of text | Block renders in front of surrounding text; respects `align` (浮于文字上方) |
+
+### Examples
+
+Left-floating scene — text in the next paragraph wraps to the right:
+
+````md
+<GameScene wrap="square" align="left" width="200" height="150">
+  <Block id="minecraft:stone" />
+</GameScene>
+
+Text that flows to the right of the scene...
+````
+
+Right-floating scene:
+
+````md
+<GameScene wrap="square" align="right" width="200" height="150">
+  <Block id="minecraft:stone" />
+</GameScene>
+
+Text that flows to the left of the scene...
+````
+
+Centred scene (no text wrapping):
+
+````md
+<GameScene align="center" width="200" height="150">
+  <Block id="minecraft:stone" />
+</GameScene>
+````
+
+Inline in text (flow context) — text wraps around a small scene:
+
+````md
+Some text {<GameScene wrap="square" align="left" width="80" height="80">
+  <Block id="minecraft:grass" />
+</GameScene>} and more text that wraps to the right.
+````
 
 ## Example
 
@@ -49,6 +145,8 @@ GuideNH currently registers these scene child tags:
 - `<ImportStructureLib>`
 - `<IsometricCamera>`
 - `<RemoveBlocks>`
+- `<ReplaceBlock>`
+- `<PlaceBlock>`
 - `<BlockAnnotationTemplate>`
 - `<Entity>`
 - annotation tags such as `<BoxAnnotation>` and `<LineAnnotation>`
@@ -90,9 +188,12 @@ Loads an external structure file into the scene.
 | Attribute | Required | Meaning |
 | --- | --- | --- |
 | `src` | yes | structure asset path |
-| `x` | no | integer translation X |
-| `y` | no | integer translation Y |
-| `z` | no | integer translation Z |
+| `x` | no | integer translation X (alias for `offsetX`) |
+| `y` | no | integer translation Y (alias for `offsetY`) |
+| `z` | no | integer translation Z (alias for `offsetZ`) |
+| `offsetX` | no | integer translation X (preferred over `x`) |
+| `offsetY` | no | integer translation Y, clamped to `[0, worldHeight-1]` (preferred over `y`) |
+| `offsetZ` | no | integer translation Z (preferred over `z`) |
 
 Supported formats:
 
@@ -124,6 +225,9 @@ Imports a StructureLib multiblock preview by controller id.
 | `rotation` | no | rotation override passed to the importer |
 | `flip` | no | flip/mirror override passed to the importer |
 | `channel` | no | integer channel override for channel-aware structures |
+| `offsetX` | no | integer X offset applied to all placed blocks (default `0`) |
+| `offsetY` | no | integer Y offset applied to all placed blocks, clamped to `[0, worldHeight-1]` (default `0`) |
+| `offsetZ` | no | integer Z offset applied to all placed blocks (default `0`) |
 
 Notes:
 
@@ -177,6 +281,72 @@ Example:
 <ImportStructure src="/assets/example_structure.snbt" />
 <RemoveBlocks id="minecraft:stone" />
 <RemoveBlocks id="minecraft:stone:3" />
+````
+
+## `<ReplaceBlock>`
+
+Replaces already-placed blocks that match a source block id (and optionally a partial tile entity NBT
+pattern) with a new block. The search can be global (all filled blocks) or restricted to a
+bounding box.
+
+| Attribute | Required | Meaning |
+| --- | --- | --- |
+| `from` | yes | source block to match, using `modid:block[:meta]` |
+| `from_nbt` | no | partial SNBT compound; a block matches only when its tile entity NBT contains all listed keys |
+| `to` | yes | replacement block, using `modid:block[:meta]` |
+| `to_nbt` | no | SNBT TileEntity compound to apply to the replacement |
+| `x` | no | bounding box start X; if any of `x/y/z/dx/dy/dz` is present, the box mode is activated |
+| `y` | no | bounding box start Y |
+| `z` | no | bounding box start Z |
+| `dx` | no | bounding box width (default `1`) |
+| `dy` | no | bounding box height (default `1`) |
+| `dz` | no | bounding box depth (default `1`) |
+
+Notes:
+
+- when none of `x/y/z/dx/dy/dz` are provided, all filled blocks are scanned globally
+- `from_nbt` is a **partial** match: only the keys listed in the pattern must match; extra keys in
+  the actual tile entity are ignored
+- the replacement is performed via the same block placement pipeline as `<Block>`, so GregTech MetaTile
+  and BartWorks tile entities are handled correctly
+
+Example:
+
+````md
+<ImportStructure src="/assets/example_structure.snbt" />
+<ReplaceBlock from="minecraft:stone" to="minecraft:glass" />
+<ReplaceBlock from="minecraft:stone:1" to="minecraft:stone:2" x="0" y="0" z="0" dx="5" dy="3" dz="5" />
+````
+
+## `<PlaceBlock>`
+
+Fills an axis-aligned box with a single block type, overwriting whatever was there before.
+Unlike `<Block>` (which targets a single position), `<PlaceBlock>` supports multi-block regions via
+`dx`/`dy`/`dz`.
+
+| Attribute | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | block id, using `modid:block[:meta]` |
+| `nbt` | no | SNBT TileEntity compound applied to every placed block |
+| `x` | no | region start X, default `0` |
+| `y` | no | region start Y, default `0` |
+| `z` | no | region start Z, default `0` |
+| `dx` | no | region width, default `1` |
+| `dy` | no | region height, default `1` |
+| `dz` | no | region depth, default `1` |
+
+Notes:
+
+- all blocks in the box are unconditionally placed (no prior-block check)
+- the NBT compound is copied for each individual placement
+- the same block placement pipeline as `<Block>` is used, so GregTech MetaTile and BartWorks tile entities
+  are fully supported
+
+Example:
+
+````md
+<PlaceBlock id="minecraft:stone" x="0" y="0" z="0" dx="5" dy="1" dz="5" />
+<PlaceBlock id="minecraft:glass" y="1" dx="3" dz="3" />
 ````
 
 ## `<BlockAnnotationTemplate>`

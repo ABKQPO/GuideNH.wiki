@@ -21,6 +21,34 @@
 | `centerY` | float | auto | 显式世界旋转中心 Y |
 | `centerZ` | float | auto | 显式世界旋转中心 Z |
 | `interactive` | boolean expression | `true` | 是否启用鼠标交互 |
+| `allowLayerSlider` | boolean | `true` | 是否显示垂直层滑块 |
+| `gridButtonEnabled` | boolean | `true` | 是否显示地板网格切换按钮 |
+| `showGrid` | boolean | `false` | 地板网格的初始可见性 |
+
+## Debug 模式叠加层
+
+在 GuideNH Mod 配置中启用 `enableDebugMode` 选项后，3D 场景预览将提供以下额外叠加层。
+
+### 网格坐标标签
+
+当 debug 模式**开启**且地板网格**可见**时，坐标标签将渲染在各网格线旁：
+
+- **X 轴数字**：沿网格的近侧边缘（默认 `isometric-north-east` 视角下为北/−Z 边）显示，
+  每个整数 X 世界坐标处各有一个标签。
+- **Z 轴数字**：沿网格的近侧边缘（东/+X 边）显示，每个整数 Z 世界坐标处各有一个标签。
+- **基本方向首字母**（`N`/`S`/`E`/`W`）：绘制在各方向对应网格边缘的中点处。
+
+坐标值使用场景 Level 中存储的实际世界 X/Z 数值，因此当结构包含负坐标方块时，数字可以为负。
+
+只要 debug 模式激活，**网格切换按钮将始终可用**，不受 `gridButtonEnabled` 属性限制，
+随时可显示或隐藏网格及其坐标标签；`showGrid` 属性控制的默认网格可见性不受影响。
+
+### 方块坐标 Tooltip
+
+当 debug 模式**开启**且鼠标悬停在场景内的方块上时，除主 Tooltip 外，还会在其上方渲染
+一个额外 Tooltip，以金色文字显示该方块的世界空间坐标 `X, Y, Z`。
+
+若坐标 Tooltip 超出屏幕顶部则自动磁吸到光标下方显示。
 
 ## 视角预设
 
@@ -31,6 +59,65 @@
 - `up`
 
 未知值会回退到 `isometric-north-east`。
+
+## 内容嵌入与文字环绕
+
+所有块级标签（包括 `<GameScene>`）均支持两个可选属性，用于控制其在页面中的嵌入方式，对应 Microsoft Word 的"文字环绕"选项。
+
+| 属性 | 可选值 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `wrap` | `inline` · `square` · `tight` · `through` · `top-bottom` · `behind` · `front` | `inline` | 文字环绕模式 |
+| `align` | `left` · `center` · `right` | `left` | 水平对齐方式 |
+
+### 环绕模式
+
+| 模式 | Word 对应 | 效果 |
+| --- | --- | --- |
+| `inline` | 嵌入型 | 默认行为：场景独占一行（嵌入型） |
+| `square` | 方形 | 场景浮动到左侧或右侧，文字在其周围方形环绕（方形环绕） |
+| `tight` | 紧密型 | 更紧密的环绕；本布局系统中等价于 `square`（紧密型） |
+| `through` | 穿越型 | 穿越型环绕；本布局系统中等价于 `square`（穿越型） |
+| `top-bottom` | 上下型 | 文字仅在上下方，不在侧面；`align` 控制水平位置（上下型） |
+| `behind` | 衬于文字下方 | 场景渲染在文字下方；`align` 控制水平位置（衬于文字下方） |
+| `front` | 浮于文字上方 | 场景渲染在文字上方；`align` 控制水平位置（浮于文字上方） |
+
+### 示例
+
+左浮动场景——后续段落文字环绕在右侧：
+
+````md
+<GameScene wrap="square" align="left" width="200" height="150">
+  <Block id="minecraft:stone" />
+</GameScene>
+
+此处文字将环绕在场景右侧……
+````
+
+右浮动场景：
+
+````md
+<GameScene wrap="square" align="right" width="200" height="150">
+  <Block id="minecraft:stone" />
+</GameScene>
+
+此处文字将环绕在场景左侧……
+````
+
+居中场景（无文字环绕）：
+
+````md
+<GameScene align="center" width="200" height="150">
+  <Block id="minecraft:stone" />
+</GameScene>
+````
+
+行内嵌入（流式上下文）——文字环绕小场景：
+
+````md
+一段文字 {<GameScene wrap="square" align="left" width="80" height="80">
+  <Block id="minecraft:grass" />
+</GameScene>} 右侧继续的文字将自动环绕。
+````
 
 ## 示例
 
@@ -51,6 +138,8 @@ GuideNH 当前注册了以下场景子标签：
 - `<ImportStructureLib>`
 - `<IsometricCamera>`
 - `<RemoveBlocks>`
+- `<ReplaceBlock>`
+- `<PlaceBlock>`
 - `<BlockAnnotationTemplate>`
 - `<Entity>`
 - 各类注解标签，例如 `<BoxAnnotation>` 和 `<LineAnnotation>`
@@ -92,9 +181,12 @@ GuideNH 当前注册了以下场景子标签：
 | 属性 | 必需 | 含义 |
 | --- | --- | --- |
 | `src` | 是 | 结构资源路径 |
-| `x` | 否 | 平移 X，整数 |
-| `y` | 否 | 平移 Y，整数 |
-| `z` | 否 | 平移 Z，整数 |
+| `x` | 否 | 平移 X，整数（`offsetX` 的别名） |
+| `y` | 否 | 平移 Y，整数（`offsetY` 的别名） |
+| `z` | 否 | 平移 Z，整数（`offsetZ` 的别名） |
+| `offsetX` | 否 | 平移 X，整数（优先于 `x`） |
+| `offsetY` | 否 | 平移 Y，整数，会被限制在 `[0, 世界高度-1]`（优先于 `y`） |
+| `offsetZ` | 否 | 平移 Z，整数（优先于 `z`） |
 
 支持的格式：
 
@@ -126,6 +218,9 @@ GuideNH 当前注册了以下场景子标签：
 | `rotation` | 否 | 传给导入器的旋转覆盖值 |
 | `flip` | 否 | 传给导入器的镜像覆盖值 |
 | `channel` | 否 | 支持频道结构的频道整数覆盖值 |
+| `offsetX` | 否 | 所有放置方块的 X 偏移，整数，默认 `0` |
+| `offsetY` | 否 | 所有放置方块的 Y 偏移，整数，会被限制在 `[0, 世界高度-1]`，默认 `0` |
+| `offsetZ` | 否 | 所有放置方块的 Z 偏移，整数，默认 `0` |
 
 说明：
 
@@ -179,6 +274,67 @@ GuideNH 当前注册了以下场景子标签：
 <ImportStructure src="/assets/example_structure.snbt" />
 <RemoveBlocks id="minecraft:stone" />
 <RemoveBlocks id="minecraft:stone:3" />
+````
+
+## `<ReplaceBlock>`
+
+将已放置且匹配来源方块 id（以及可选的 TileEntity NBT 部分匹配）的方块替换为新方块。
+搜索范围可以是全局（所有已填充方块），也可以限定于一个轴对齐的包围盒。
+
+| 属性 | 必需 | 含义 |
+| --- | --- | --- |
+| `from` | 是 | 要匹配的来源方块，使用 `modid:block[:meta]` 格式 |
+| `from_nbt` | 否 | 部分 SNBT 复合标签；仅当方块的 TileEntity NBT 包含所有列出的键时才匹配 |
+| `to` | 是 | 替换目标方块，使用 `modid:block[:meta]` 格式 |
+| `to_nbt` | 否 | 应用于替换方块的 SNBT TileEntity 复合标签 |
+| `x` | 否 | 包围盒起始 X；只要 `x/y/z/dx/dy/dz` 中任意一个存在，就启用包围盒模式 |
+| `y` | 否 | 包围盒起始 Y |
+| `z` | 否 | 包围盒起始 Z |
+| `dx` | 否 | 包围盒宽度（默认 `1`）|
+| `dy` | 否 | 包围盒高度（默认 `1`）|
+| `dz` | 否 | 包围盒深度（默认 `1`）|
+
+说明：
+
+- 若 `x/y/z/dx/dy/dz` 均未提供，则全局扫描所有已填充方块
+- `from_nbt` 为**部分**匹配：仅检查模式中列出的键，TileEntity 中额外的键将被忽略
+- 替换使用与 `<Block>` 相同的方块放置流程，支持 GregTech MetaTile 及 BartWorks 方块
+
+示例：
+
+````md
+<ImportStructure src="/assets/example_structure.snbt" />
+<ReplaceBlock from="minecraft:stone" to="minecraft:glass" />
+<ReplaceBlock from="minecraft:stone:1" to="minecraft:stone:2" x="0" y="0" z="0" dx="5" dy="3" dz="5" />
+````
+
+## `<PlaceBlock>`
+
+用单一方块类型填充一个轴对齐的包围盒，覆盖原有方块。
+与 `<Block>`（针对单个位置）不同，`<PlaceBlock>` 通过 `dx`/`dy`/`dz` 支持多方块区域。
+
+| 属性 | 必需 | 含义 |
+| --- | --- | --- |
+| `id` | 是 | 方块 id，使用 `modid:block[:meta]` 格式 |
+| `nbt` | 否 | 应用于每个放置方块的 SNBT TileEntity 复合标签 |
+| `x` | 否 | 区域起始 X，默认 `0` |
+| `y` | 否 | 区域起始 Y，默认 `0` |
+| `z` | 否 | 区域起始 Z，默认 `0` |
+| `dx` | 否 | 区域宽度，默认 `1` |
+| `dy` | 否 | 区域高度，默认 `1` |
+| `dz` | 否 | 区域深度，默认 `1` |
+
+说明：
+
+- 包围盒内所有方块均会被无条件放置（不检查原有方块）
+- NBT 复合标签在每次放置时独立复制
+- 使用与 `<Block>` 相同的方块放置流程，完整支持 GregTech MetaTile 及 BartWorks 方块
+
+示例：
+
+````md
+<PlaceBlock id="minecraft:stone" x="0" y="0" z="0" dx="5" dy="1" dz="5" />
+<PlaceBlock id="minecraft:glass" y="1" dx="3" dz="3" />
 ````
 
 ## `<BlockAnnotationTemplate>`
