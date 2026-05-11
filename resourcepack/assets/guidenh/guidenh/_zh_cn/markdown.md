@@ -1,7 +1,10 @@
 ---
 navigation:
-  title: Markdown 测试
+  title: Markdown 基础
+  parent: index.md
   position: 10
+categories:
+  - markdown
 ---
 
 # Markdown 测试
@@ -80,7 +83,7 @@ $$\begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
 | `[Link](http://a.com)`              |                   | [Link](http://a.com)              |
 | `[Relative Link](./index.md)`       |                   | [Relative Link](./index.md)       |
 | `[Absolute Link](guidenh:index.md)` |                   | [Absolute Link](guidenh:index.md) |
-| `[锚点链接](#headings)`             |                   | [锚点链接](#标题)                   |
+| `[锚点链接](#Headings)`             |                   | [锚点链接](#标题)                   |
 | `[跨页锚点](./index.md#navigation)` |                | [跨页锚点](./index.md#navigation)               |
 | `[绝对路径锚点](guidenh:index.md#navigation)` |      | [绝对路径锚点](guidenh:index.md#navigation)     |
 | `` `Inline Code` ``                 |                   | `Inline Code`                     |
