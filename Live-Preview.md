@@ -14,6 +14,7 @@ This is especially useful for:
 - navigation changes
 - page-local images
 - guide-root assets such as imported structures
+- Ponder JSON files referenced by `<ImportPonder>`
 
 ## Supported System Properties
 
@@ -36,6 +37,19 @@ The matching system property is:
 ```text
 guideme.guidenh.guidenh.sources=<absolute-path-to-repo>/wiki/resourcepack/assets/guidenh/guidenh
 ```
+
+GuideNH also supports broader development source roots:
+
+| Source root | Page id mapping |
+| --- | --- |
+| `wiki/resourcepack/assets/guidenh/guidenh` | content-root mode; files map through `sourcesNamespace`, defaulting to `guidenh` |
+| `wiki/resourcepack/assets` | assets-root mode; `assets/<modid>/guidenh/...` maps to `<modid>:...` |
+| `wiki/resourcepack` | resourcepack-root mode; `assets/<modid>/guidenh/...` maps to `<modid>:...` |
+
+The data-driven guide remains a single merged guide. When multiple namespaces contain the same markdown file name, the
+namespace is preserved in the page id, so `assets/gregtech/guidenh/_zh_cn/index.md` and
+`assets/appliedenergistics2/guidenh/_zh_cn/index.md` become `gregtech:index.md` and
+`appliedenergistics2:index.md` instead of overwriting each other.
 
 ## `showOnStartup` Formats
 
@@ -73,6 +87,7 @@ GuideNH does not poll guide files every frame.
 
 - development source watching is only registered when at least one guide actually enables development sources
 - guide watcher processing is throttled to once every `20` client ticks
+- non-Markdown guide assets trigger page reparsing, so external files such as Ponder JSON can update live
 - startup guide opening and validation run only once after the title screen appears
 
 This keeps the live preview workflow responsive without introducing unnecessary high-frequency client work.
