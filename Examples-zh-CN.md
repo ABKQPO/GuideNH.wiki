@@ -14,6 +14,7 @@ GuideNH 已经在 `wiki/resourcepack/` 中内置了一份运行时示例指南�
 | `.../_en_us/structure.md` | `<Structure>` 用法与坐标格式 |
 | `.../_en_us/japanese.md` | 导航子页面示例 |
 | `.../_en_us/subpage.md` | 导航 / 链接示例 |
+| `wiki/resourcepack/assets/gregtech/guidenh/_zh_cn/index.md` | 第二个命名空间示例，用于展示跨指南链接和同名页面隔离 |
 
 ## 资源示例
 
@@ -40,6 +41,15 @@ navigation:
 ![Test Image](test1.png)
 ````
 
+### 带命名空间的指南链接
+
+````md
+[同命名空间](guide.md)
+[同命名空间根路径](/guide.md)
+[其他命名空间](gregtech:guide.md)
+[其他命名空间根路径](gregtech:/guide.md)
+````
+
 ### 根路径结构资源
 
 ````md
@@ -50,9 +60,19 @@ navigation:
 
 ````md
 <GameScene width="384" height="256" zoom={4} interactive={true}>
-  <ImportStructureLib controller="botanichorizons:automatedCraftingPool" />
+  <ImportStructureLib controller="gregtech:gt.blockmachines:1000">
+    <Tier value="4" />
+    <Channel name="hatch" value="1" />
+    <Facing value="north" />
+    <Rotation value="normal" />
+    <Flip value="none" />
+    <GregTechActiveController />
+    <GregTechPlaceHatches />
+  </ImportStructureLib>
 </GameScene>
 ````
+
+子标签会设置 StructureLib 场景默认值，点击 reset view 时会恢复这些默认值。
 
 ### 导入结构后的清理
 

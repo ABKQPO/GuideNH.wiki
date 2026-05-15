@@ -193,12 +193,34 @@ GuideNH currently registers these scene child tags:
 - `<ImportStructureLib>`
 - `<IsometricCamera>`
 - `<BlockStats>`
+- `<PlaySound>`
 - `<RemoveBlocks>`
 - `<ReplaceBlock>`
 - `<PlaceBlock>`
 - `<BlockAnnotationTemplate>`
 - `<Entity>`
 - annotation tags such as `<BoxAnnotation>` and `<LineAnnotation>`
+
+## Scene Sounds
+
+`<PlaySound>` can be placed inside `<GameScene>` to play sounds from scene interaction or timeline
+entry. Supported triggers are:
+
+- `click`, the default
+- `hover`, fired once when the cursor enters the scene
+- `enter`, fired once when the scene first renders
+
+```mdx
+<GameScene width="256" height="160">
+  <Block id="minecraft:furnace" />
+  <PlaySound sound="guidenh:machine.start" trigger="click" volume="0.8" />
+  <PlaySound src="guidenh:sounds/machine/hum.ogg" trigger="hover" volume="0.35" />
+</GameScene>
+```
+
+When `x`, `y`, and `z` are provided, the sound volume is attenuated in screen space from the
+projected scene coordinate to the click point or scene center. `radius` defaults to 75% of the
+shorter scene side, and `minVolume` defaults to `0.15`.
 
 ## `<BlockStats>` and `<BlockStat>`
 
@@ -329,6 +351,39 @@ Example:
 ````md
 <ImportStructureLib controller="botanichorizons:automatedCraftingPool" />
 <ImportStructureLib controller="gregtech:gt.blockmachines:1000" channel="7" />
+````
+
+StructureLib defaults can also be supplied as child tags. These defaults are part of the scene's
+initial interactive state, so the reset-view button restores them after the user changes tier or
+channel sliders.
+
+| Child tag | Meaning |
+| --- | --- |
+| `<Tier value="1" />` | Master tier value. |
+| `<Channel name="channelName" value="1" />` | Named StructureLib channel override. Repeat for multiple channels. |
+| `<Facing value="north" />` | Default facing. |
+| `<Rotation value="normal" />` | Default rotation. |
+| `<Flip value="none" />` | Default flip/mirror. |
+| `<Orientation value="north:normal:none" />` | Facing, rotation, and flip in one tag. |
+| `<GregTechActiveController />` | GregTech only: render the controller with its active texture when possible. |
+| `<GregTechPlaceHatches />` | GregTech only: place normal GT hatches for hatch-only preview positions. Without this, GT previews still use survival construct for hatch-aware machines, but empty hatch positions fall back to casing blocks. |
+
+For GregTech controllers, GuideNH now uses the same StructureLib survival-preview path as the
+export command. This fixes hatch-only positions that normal `construct()` cannot populate while
+keeping fallback casings by default.
+
+````md
+<GameScene width="384" height="256" zoom={4} interactive={true}>
+  <ImportStructureLib controller="gregtech:gt.blockmachines:1000">
+    <Tier value="4" />
+    <Channel name="voltage" value="4" />
+    <Facing value="north" />
+    <Rotation value="normal" />
+    <Flip value="none" />
+    <GregTechActiveController />
+    <GregTechPlaceHatches />
+  </ImportStructureLib>
+</GameScene>
 ````
 
 ## `<IsometricCamera>`
