@@ -311,6 +311,7 @@ GuideNH 当前注册了以下场景子标签：
 | 属性 | 必需 | 含义 |
 | --- | --- | --- |
 | `controller` | 是 | 控制器方块 id，格式为 `modid:block[:meta]` |
+| `name` | 否 | 可选绑定名，供注解、模板和音效上的 `showWhenStructure` 使用 |
 | `piece` | 否 | StructureLib piece 名称覆盖值 |
 | `facing` | 否 | 传给导入器的朝向覆盖值 |
 | `rotation` | 否 | 传给导入器的旋转覆盖值 |
@@ -325,42 +326,39 @@ GuideNH 当前注册了以下场景子标签：
 - 导入结构会从场景 `0 0 0` 开始；控制器不会被强制放在 `0 0 0`
 - 若有足够元数据，该标签会启用 StructureLib 专用 tooltip、舱口高亮和频道滑块 UI
 - 控制器匹配支持 GTNH 风格 `modid:block:meta`
+- 当场景里有多个 StructureLib 导入，而且其他标签需要只针对其中一个结构状态时，请显式提供 `name`
 
 示例：
 
 ````md
 <ImportStructureLib controller="botanichorizons:automatedCraftingPool" />
 <ImportStructureLib controller="gregtech:gt.blockmachines:1000" channel="7" />
+<ImportStructureLib name="main" controller="gregtech:gt.blockmachines:15411" />
 ````
 
-StructureLib 默认值也可以写成子标签。这些默认值会成为场景的初始交互状态，
-所以用户拖动 tier 或 channel 滑条后，点击重置视图按钮会回到这些默认值。
-
-| 子标签 | 含义 |
-| --- | --- |
-| `<Tier value="1" />` | 主 tier 值。 |
-| `<Channel name="channelName" value="1" />` | 具名 StructureLib channel 覆盖值；可以重复。 |
-| `<Facing value="north" />` | 默认朝向。 |
-| `<Rotation value="normal" />` | 默认旋转。 |
-| `<Flip value="none" />` | 默认翻转 / 镜像。 |
-| `<Orientation value="north:normal:none" />` | 在一个标签内同时指定朝向、旋转、翻转。 |
-| `<GregTechActiveController />` | 仅 GregTech：尽可能使用机器激活状态的控制器贴图。 |
-| `<GregTechPlaceHatches />` | 仅 GregTech：为仅允许仓室的位置放置真实 GT 仓室；省略时仍会使用 GT survival preview，但空仓室位置默认回退为外壳。 |
-
-对 GregTech 控制器，GuideNH 现在会使用与导出命令一致的 StructureLib survival preview 路径。
-这可以修复普通 `construct()` 无法填充的仓室专用位置，同时默认保留外壳 fallback 行为。
+按结构状态控制注解和音效的示例：
 
 ````md
-<GameScene width="384" height="256" zoom={4} interactive={true}>
-  <ImportStructureLib controller="gregtech:gt.blockmachines:1000">
-    <Tier value="4" />
-    <Channel name="voltage" value="4" />
-    <Facing value="north" />
-    <Rotation value="normal" />
-    <Flip value="none" />
-    <GregTechActiveController />
-    <GregTechPlaceHatches />
-  </ImportStructureLib>
+<GameScene interactive={true}>
+  <ImportStructureLib name="main" controller="gregtech:gt.blockmachines:15411" />
+  <ImportStructureLib name="aux" controller="gregtech:gt.blockmachines:15412" />
+
+  <BlockAnnotation
+    pos="5 1 2"
+    color="#FFD24C"
+    showWhenStructure="main"
+    showWhenTier="2..4,!3"
+    showWhenChannels="input:1..3, casing:!2"
+  >
+    只会在匹配的 `main` 状态下显示。
+  </BlockAnnotation>
+
+  <PlaySound
+    sound="guidenh:machine.start"
+    trigger="click"
+    showWhenStructure="aux"
+    showWhenTier="1..2"
+  />
 </GameScene>
 ````
 

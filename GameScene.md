@@ -331,6 +331,7 @@ Imports a StructureLib multiblock preview by controller id.
 | Attribute | Required | Meaning |
 | --- | --- | --- |
 | `controller` | yes | controller block id, using `modid:block[:meta]` |
+| `name` | no | optional binding name used by `showWhenStructure` on annotations, templates, and sounds |
 | `piece` | no | StructureLib piece name override |
 | `facing` | no | facing override passed to the importer |
 | `rotation` | no | rotation override passed to the importer |
@@ -345,44 +346,39 @@ Notes:
 - the imported structure starts from scene `0 0 0`; the controller is not forced to be placed at `0 0 0`
 - this tag enables StructureLib-specific tooltip, hatch highlight, and channel slider UI when metadata is available
 - controller matching supports the GTNH-style `modid:block:meta` form
+- use `name` when the scene contains multiple StructureLib imports and another tag needs to target one specific structure state
 
 Example:
 
 ````md
 <ImportStructureLib controller="botanichorizons:automatedCraftingPool" />
 <ImportStructureLib controller="gregtech:gt.blockmachines:1000" channel="7" />
+<ImportStructureLib name="main" controller="gregtech:gt.blockmachines:15411" />
 ````
 
-StructureLib defaults can also be supplied as child tags. These defaults are part of the scene's
-initial interactive state, so the reset-view button restores them after the user changes tier or
-channel sliders.
-
-| Child tag | Meaning |
-| --- | --- |
-| `<Tier value="1" />` | Master tier value. |
-| `<Channel name="channelName" value="1" />` | Named StructureLib channel override. Repeat for multiple channels. |
-| `<Facing value="north" />` | Default facing. |
-| `<Rotation value="normal" />` | Default rotation. |
-| `<Flip value="none" />` | Default flip/mirror. |
-| `<Orientation value="north:normal:none" />` | Facing, rotation, and flip in one tag. |
-| `<GregTechActiveController />` | GregTech only: render the controller with its active texture when possible. |
-| `<GregTechPlaceHatches />` | GregTech only: place normal GT hatches for hatch-only preview positions. Without this, GT previews still use survival construct for hatch-aware machines, but empty hatch positions fall back to casing blocks. |
-
-For GregTech controllers, GuideNH now uses the same StructureLib survival-preview path as the
-export command. This fixes hatch-only positions that normal `construct()` cannot populate while
-keeping fallback casings by default.
+Structure-aware annotation and sound example:
 
 ````md
-<GameScene width="384" height="256" zoom={4} interactive={true}>
-  <ImportStructureLib controller="gregtech:gt.blockmachines:1000">
-    <Tier value="4" />
-    <Channel name="voltage" value="4" />
-    <Facing value="north" />
-    <Rotation value="normal" />
-    <Flip value="none" />
-    <GregTechActiveController />
-    <GregTechPlaceHatches />
-  </ImportStructureLib>
+<GameScene interactive={true}>
+  <ImportStructureLib name="main" controller="gregtech:gt.blockmachines:15411" />
+  <ImportStructureLib name="aux" controller="gregtech:gt.blockmachines:15412" />
+
+  <BlockAnnotation
+    pos="5 1 2"
+    color="#FFD24C"
+    showWhenStructure="main"
+    showWhenTier="2..4,!3"
+    showWhenChannels="input:1..3, casing:!2"
+  >
+    Visible only for matching `main` states.
+  </BlockAnnotation>
+
+  <PlaySound
+    sound="guidenh:machine.start"
+    trigger="click"
+    showWhenStructure="aux"
+    showWhenTier="1..2"
+  />
 </GameScene>
 ````
 

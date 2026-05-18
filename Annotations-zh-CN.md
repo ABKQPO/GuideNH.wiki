@@ -10,6 +10,7 @@ GuideNH 的场景注解是放在游戏场景（`<GameScene>` / `<Scene>`）内�
 - 子内容会成为 tooltip 正文
 - 注解可通过场景 UI 开关隐藏
 - `alwaysOnTop` 会在对应注解类型支持时，让注解绘制在场景几何体之上
+- 当场景使用 `<ImportStructureLib>` 时，所有场景注解还支持 `showWhenStructure`、`showWhenTier` 和 `showWhenChannels`
 
 ## 支持的注解标签
 
@@ -20,6 +21,41 @@ GuideNH 的场景注解是放在游戏场景（`<GameScene>` / `<Scene>`）内�
 - `<TextAnnotation>`
 
 GuideNH 还支持 `<BlockAnnotationTemplate>`，它会把自己的子注解应用到当前场景里所有已经存在且匹配的方块上。
+
+## StructureLib 条件显示
+
+当场景中存在 `<ImportStructureLib>` 时，每一种注解标签都可以限制自己只在特定的 StructureLib 状态下显示：
+
+| 属性 | 含义 |
+| --- | --- |
+| `showWhenStructure` | 绑定到具名的 `<ImportStructureLib name="...">`；如果场景里只有一个 StructureLib 导入，可以省略 |
+| `showWhenTier` | tier 过滤，例如 `2`、`1..3`、`!2`、`1..5,!3` |
+| `showWhenChannels` | 按 channel 过滤，例如 `input:1..3, casing:!2, fluid:4` |
+
+规则：
+
+- `showWhenTier` 与 `showWhenChannels` 按 AND 组合
+- `showWhenChannels` 可以在一个属性里同时声明多个 channel
+- 像 `!2` 这样的纯反选表示“除了 2 以外都匹配”
+- 同样的属性也支持 `<PlaySound>` 和 `<BlockAnnotationTemplate>` 的子注解
+
+示例：
+
+````md
+<GameScene interactive={true}>
+  <ImportStructureLib name="main" controller="gregtech:gt.blockmachines:15411" />
+
+  <BlockAnnotation
+    pos="5 1 2"
+    color="#FFD24C"
+    showWhenStructure="main"
+    showWhenTier="2..4,!3"
+    showWhenChannels="input:1..3, casing:!2"
+  >
+    只会在匹配的 StructureLib 状态下显示。
+  </BlockAnnotation>
+</GameScene>
+````
 
 ## `<BlockAnnotation>`
 
@@ -138,15 +174,26 @@ GuideNH 会在每个轴上自动交换反向提供的 min/max 坐标。
 | `maxWidth` | 否 | 像素换行宽度；`0` 表示单行 |
 | `independent` | 否 | `true` 时固定在屏幕空间 |
 | `yOffset` | 否 | `independent={true}` 时相对场景中心的垂直像素偏移 |
+| `connectorSide` | 否 | `bottom`、`top`、`left`、`right` 或 `none`；默认 `bottom` |
+| `connectorOffset` | 否 | 沿气泡边缘偏移连接点；top/bottom 正值向右，left/right 正值向下 |
+| `connectorLength` | 否 | 连接线像素长度；默认 `6` |
 | `hlMinX/Y/Z`, `hlMaxX/Y/Z` | 否 | 可选伴生高亮框范围 |
 | `highlightColor` | 否 | 可选高亮框颜色 |
 
-世界锚定的气泡会绘制一条连接线指向锚点。独立气泡会水平居中，并使用 `yOffset` 控制垂直位置。导入思索时间线的 `text` 注解时也会使用同一个运行时注解。
+世界锚定的气泡会绘制一条连接线指向锚点。可以用 `connectorSide` 控制连接线接在气泡的哪条边，用 `connectorOffset` 沿边移动连接点，用 `connectorLength` 调整气泡与锚点之间的距离。独立气泡会水平居中，并使用 `yOffset` 控制垂直位置，且不会绘制连接线。导入思索时间线的 `text` 注解时也会使用同一个运行时注解。
 
 示例：
 
 ````md
-<TextAnnotation pos="1.5 2 1.5" color="#FF44AAFF" maxWidth={120} backgroundAlpha={180}>
+<TextAnnotation
+  pos="1.5 2 1.5"
+  color="#FF44AAFF"
+  maxWidth={120}
+  backgroundAlpha={180}
+  connectorSide="right"
+  connectorOffset={8}
+  connectorLength={12}
+>
   在这里放入**优先级**物品。
 </TextAnnotation>
 ````

@@ -8,12 +8,12 @@ GuideNH 已经在 `wiki/resourcepack/` 中内置了一份运行时示例指南�
 
 | 运行时文件 | 展示内容 |
 | --- | --- |
-| `.../_en_us/index.md` | frontmatter、item ids、配方、物品/方块图片、命令链接、tooltip、场景、注解、`ImportStructureLib`、`RemoveBlocks`、`BlockAnnotationTemplate` |
-| `.../_en_us/markdown.md` | 普通 Markdown 功能和表格 |
+| `.../_zh_cn/index.md` | frontmatter、item ids、配方、物品/方块图片、命令链接、tooltip、场景、注解、`ImportStructureLib`、`RemoveBlocks`、`BlockAnnotationTemplate`、首页推荐示例 |
+| `.../_zh_cn/markdown.md` | 普通 Markdown 功能、表格，以及 `recommend: 0` 示例 |
 | `.../_en_us/rendering.md` | 块级渲染和布局行为 |
 | `.../_en_us/structure.md` | `<Structure>` 用法与坐标格式 |
 | `.../_en_us/japanese.md` | 导航子页面示例 |
-| `.../_en_us/subpage.md` | 导航 / 链接示例 |
+| `.../_zh_cn/navigation-guide.md` | 导航、链接和高优先级推荐示例 |
 | `wiki/resourcepack/assets/gregtech/guidenh/_zh_cn/index.md` | 第二个命名空间示例，用于展示跨指南链接和同名页面隔离 |
 
 ## 资源示例
@@ -33,6 +33,23 @@ item_ids:
 navigation:
   title: Root
   icon_texture: test1.png
+  recommend: 3
+```
+
+### 首页推荐
+
+```yaml
+navigation:
+  title: Markdown Basics
+  parent: index.md
+  recommend: 0
+```
+
+```yaml
+navigation:
+  title: Navigation & Index
+  parent: index.md
+  recommend: 5
 ```
 
 ### 相对图片
@@ -60,19 +77,9 @@ navigation:
 
 ````md
 <GameScene width="384" height="256" zoom={4} interactive={true}>
-  <ImportStructureLib controller="gregtech:gt.blockmachines:1000">
-    <Tier value="4" />
-    <Channel name="hatch" value="1" />
-    <Facing value="north" />
-    <Rotation value="normal" />
-    <Flip value="none" />
-    <GregTechActiveController />
-    <GregTechPlaceHatches />
-  </ImportStructureLib>
+  <ImportStructureLib controller="botanichorizons:automatedCraftingPool" />
 </GameScene>
 ````
-
-子标签会设置 StructureLib 场景默认值，点击 reset view 时会恢复这些默认值。
 
 ### 导入结构后的清理
 
