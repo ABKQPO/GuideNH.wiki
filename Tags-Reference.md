@@ -31,7 +31,7 @@ This page lists the built-in runtime tags registered by `DefaultExtensions`.
 | `<ItemLink>` | item tooltip + optional navigation link | `id` or `ore`, `linksTo`, `showTooltip`, `noTooltip`, `showIcon` |
 | `<CommandLink>` | clickable chat command link | `command`, `title`, `close` |
 | `<Latex>` | LaTeX math formula; inline in flow context, centered display block in block context | `formula`, `color`, `scale`, `sourceScale`, `tooltip`, `showTooltip` |
-| `<QuestLink>` | BetterQuesting quest link with state-aware styling (compat tag, only registered when BetterQuesting is loaded) | `id`, `text` |
+| `<QuestLink>` | BetterQuesting quest link with state-aware styling (compat tag, only registered when BetterQuesting is loaded) | `id`, `text`, `show_tooltip` |
 
 Inline markdown also supports action links for sound playback:
 
@@ -51,7 +51,7 @@ Inline markdown also supports action links for sound playback:
 | `<Column>` | vertical flex layout | `gap`, `alignItems`, `fullWidth`, `width` |
 | `<FootnoteList>` | width-constrained footnote container used by runtime markdown footnotes | `width` |
 | `<ItemGrid>` | compact grid of item icons | children must be `<ItemIcon id="..."/>` or `<ItemIcon ore="..."/>` |
-| `<BlockImage>` | block item-form icon | `id` or `ore`, `scale` |
+| `<BlockImage>` | non-interactive 3D single-block preview | `id` or `ore`, `scale`, `float`, `perspective`, `nbt` |
 | `<FloatingImage>` | floated image block | `src`, `align`, `title`, `width`, `height` |
 | `<SubPages>` | navigation child listing | `id`, `alphabetical` |
 | `<CategoryIndex>` | list pages from a category | `category` |
@@ -67,7 +67,7 @@ Inline markdown also supports action links for sound playback:
 | `<Function>` | single-curve shorthand for `<FunctionGraph>` | `expr`, plus all `<FunctionGraph>` panel attributes |
 | `<Recipe>`, `<RecipeFor>`, `<RecipesFor>` | recipe renderers | see [Recipes](Recipes) |
 | `<GameScene>`, `<Scene>` | 3D guide scene | see [GameScene](GameScene) |
-| `<QuestCard>` | block-level BetterQuesting quest summary card (compat tag, only registered when BetterQuesting is loaded) | `id`, `show_desc` |
+| `<QuestCard>` | block-level BetterQuesting quest summary card (compat tag, only registered when BetterQuesting is loaded) | `id`, `show_desc`, `show_tooltip` |
 
 ## Tag Details
 
@@ -417,11 +417,36 @@ Renders a compact item grid. Children must be raw `<ItemIcon>` elements, which a
 
 ### `<BlockImage>`
 
-Renders the item form of a block. `ore` must resolve to a block item stack.
+Renders a non-interactive 3D single-block scene. The preview has no scene background, no scene
+buttons, no layer controls, and no annotation features, but hovering the block still shows the
+selection outline and tooltip. `ore` must resolve to a block item stack.
+
+| Attribute | Meaning |
+| --- | --- |
+| `id` | block id; supports the normal `modid:block[:meta][:{snbt}]` spelling |
+| `ore` | ore dictionary lookup; the first matching block item wins |
+| `scale` | camera zoom multiplier, default `1` |
+| `float` | legacy flow float support: `left` or `right` |
+| `perspective` | `isometric-north-east` (default), `isometric-north-west`, or `up` |
+| `nbt` | optional SNBT tile-entity data merged onto any inline SNBT from `id` |
+
+Notes:
+
+- inline SNBT inside `id` is still accepted for compatibility, but `nbt="..."` is the preferred
+  authoring form
+- when both inline SNBT and `nbt` are present, the `nbt` attribute is merged last and therefore
+  overrides conflicting keys
+- GuideNH 1.7.10 does not support modern block-state property syntax here, so GuideME-style
+  `p:<state>` attributes are intentionally not supported
 
 ````md
 <BlockImage id="minecraft:crafting_table" scale="3" />
-<BlockImage ore="logWood" scale="3" />
+<BlockImage ore="logWood" scale="3" perspective="isometric-north-west" />
+<BlockImage
+  id="minecraft:chest"
+  scale="2"
+  nbt='{id:"Chest",Items:[{Slot:0b,id:"minecraft:diamond",Count:1b,Damage:0s}]}'
+/>
 ````
 
 ### `<FloatingImage>`
@@ -686,25 +711,28 @@ Interaction: hover a curve to highlight it; press and hold to scrub a point alon
 
 ### `<QuestLink>`
 
-Inline link to a BetterQuesting quest. Clicking opens the quest inside the BetterQuesting GUI, unless the quest UUID is also present in the current guide's `quest_ids` frontmatter — in that case the link navigates to that page instead.
+Inline link to a BetterQuesting quest. Clicking opens the quest inside the BetterQuesting GUI, unless the quest id is also present in the current guide's `quest_ids` frontmatter — in that case the link navigates to that page instead.
 
 | Attribute | Meaning |
 | --- | --- |
-| `id` | required quest UUID |
+| `id` | required BetterQuesting quest id; accepts canonical UUID strings and compact Base64 ids |
 | `text` | optional override for the displayed text |
+| `show_tooltip` | optional boolean (default `true`); set to `false` to suppress the quest-description tooltip. `showTooltip` is accepted as an alias |
 
 Visibility behavior is decided per player at compile time:
 
 - visible / completed quests render as a clickable link (completed quests are tinted green and append a `✓` mark)
-- locked quests render as a non-clickable italic gray placeholder using the `guidenh.compat.bq.locked` translation
+- locked but non-hidden quests still render as clickable quest links so they can open the BetterQuesting quest screen or the indexed guide page
 - hidden / secret quests render as a darker italic placeholder using `guidenh.compat.bq.hidden`
-- unknown UUIDs render as a red placeholder using `guidenh.compat.bq.missing`
+- unknown quest ids render as a red placeholder using `guidenh.compat.bq.missing`
 
 Example:
 
 ````md
 See <QuestLink id="01234567-89ab-cdef-0123-456789abcdef" /> for the next step.
 <QuestLink id="01234567-89ab-cdef-0123-456789abcdef" text="Stage 2 quest" />
+<QuestLink id="01234567-89ab-cdef-0123-456789abcdef" show_tooltip="false" />
+See <QuestLink id="AAAAAAAAAAAAAAAAAAAMug==" text="Compact quest id example" /> after that.
 ````
 
 ### `<QuestCard>`
@@ -713,14 +741,17 @@ Block-level summary card for a BetterQuesting quest. Renders the quest title wit
 
 | Attribute | Meaning |
 | --- | --- |
-| `id` | required quest UUID |
+| `id` | required BetterQuesting quest id; accepts canonical UUID strings and compact Base64 ids |
 | `show_desc` | optional boolean (default `true`); set to `false` to suppress the description body |
+| `show_tooltip` | optional boolean (default `true`); set to `false` to suppress the quest-description tooltip on the clickable title. `showTooltip` is accepted as an alias |
 
-The accent color of the card border follows the quest state: green for completed, gray for locked / hidden, red for missing, and the standard link color for visible quests.
+The accent color of the card border follows the quest state: green for completed, gray for locked / hidden, red for missing, and the standard link color for visible quests. The title remains clickable for visible, completed, and locked-but-non-hidden quests.
 
 Example:
 
 ````md
 <QuestCard id="01234567-89ab-cdef-0123-456789abcdef" />
 <QuestCard id="01234567-89ab-cdef-0123-456789abcdef" show_desc="false" />
+<QuestCard id="01234567-89ab-cdef-0123-456789abcdef" show_tooltip="false" />
+<QuestCard id="AAAAAAAAAAAAAAAAAAAMug==" />
 ````

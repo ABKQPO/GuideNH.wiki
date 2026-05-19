@@ -33,7 +33,7 @@
 | `<ItemLink>` | 物品 tooltip + 可选导航链接 | `id` 或 `ore`，`linksTo`，`showTooltip`，`noTooltip`，`showIcon` |
 | `<CommandLink>` | 可点击的聊天命令链接 | `command`, `title`, `close` |
 | `<Latex>` | LaTeX 数学公式；在流式上下文中行内渲染，在块级上下文中居中显示为独立公式块 | `formula`, `color`, `scale`, `sourceScale`, `tooltip`, `showTooltip` |
-| `<QuestLink>` | BetterQuesting 任务链接，按任务状态自动调整样式（兼容标签，仅当 BetterQuesting 已加载时注册） | `id`, `text` |
+| `<QuestLink>` | BetterQuesting 任务链接，按任务状态自动调整样式（兼容标签，仅当 BetterQuesting 已加载时注册） | `id`, `text`, `show_tooltip` |
 
 行内 Markdown 也支持音效动作链接：
 
@@ -53,7 +53,7 @@
 | `<Column>` | 纵向 flex 布局 | `gap`, `alignItems`, `fullWidth`, `width` |
 | `<FootnoteList>` | 运行时 Markdown 脚注使用的限宽脚注容器 | `width` |
 | `<ItemGrid>` | 紧凑物品图标网格 | 子元素必须是 `<ItemIcon id="..."/>` 或 `<ItemIcon ore="..."/>` |
-| `<BlockImage>` | 方块的物品形态图标 | `id` 或 `ore`，`scale` |
+| `<BlockImage>` | 非交互式的 3D 单方块预览 | `id` 或 `ore`，`scale`，`float`，`perspective`，`nbt` |
 | `<FloatingImage>` | 浮动图片块 | `src`, `align`, `title`, `width`, `height` |
 | `<SubPages>` | 导航子页面列表 | `id`, `alphabetical` |
 | `<CategoryIndex>` | 分类页面列表 | `category` |
@@ -69,7 +69,7 @@
 | `<Function>` | 单曲线简写，等价于只含一个 `<Plot>` 的 `<FunctionGraph>` | `expr`，及全部 `<FunctionGraph>` 面板属性 |
 | `<Recipe>`, `<RecipeFor>`, `<RecipesFor>` | 配方渲染器 | 详见 [配方](Recipes-zh-CN) |
 | `<GameScene>`, `<Scene>` | 3D 指南游戏场景 | 详见 [游戏场景](GameScene-zh-CN) |
-| `<QuestCard>` | 块级 BetterQuesting 任务摘要卡片（兼容标签，仅当 BetterQuesting 已加载时注册） | `id`, `show_desc` |
+| `<QuestCard>` | 块级 BetterQuesting 任务摘要卡片（兼容标签，仅当 BetterQuesting 已加载时注册） | `id`, `show_desc`, `show_tooltip` |
 
 ## 标签细节
 
@@ -382,11 +382,34 @@ GuideNH 会在运行时 Markdown 脚注展开后内部使用这个块标签。�
 
 ### `<BlockImage>`
 
-渲染方块的物品形态。若使用 `ore`，该矿辞必须解析到一个方块物品。
+渲染一个非交互式的 3D 单方块场景。这个预览没有场景背景、没有场景按钮、没有 layer 控件，
+也不支持注解功能，但鼠标悬停时仍然会显示选中线框和 tooltip。若使用 `ore`，该矿辞必须
+解析到一个方块物品。
+
+| 属性 | 含义 |
+| --- | --- |
+| `id` | 方块 id；支持常规 `modid:block[:meta][:{snbt}]` 写法 |
+| `ore` | 矿辞查询；使用第一个匹配到的方块物品 |
+| `scale` | 相机缩放倍率，默认 `1` |
+| `float` | 旧版流式浮动支持：`left` 或 `right` |
+| `perspective` | `isometric-north-east`（默认）、`isometric-north-west` 或 `up` |
+| `nbt` | 可选的 TileEntity SNBT；会合并到 `id` 内联 SNBT 之上 |
+
+说明：
+
+- 为兼容旧内容，`id` 里的内联 SNBT 仍然有效，但更推荐写成独立的 `nbt="..."` 属性
+- 当同时提供内联 SNBT 和 `nbt` 时，`nbt` 会最后合并，因此同名键会以 `nbt` 为准
+- GuideNH 当前的 1.7.10 运行时不支持这里的现代方块状态属性语法，因此不会支持
+  GuideME 里的 `p:<state>` 写法
 
 ````md
 <BlockImage id="minecraft:crafting_table" scale="3" />
-<BlockImage ore="logWood" scale="3" />
+<BlockImage ore="logWood" scale="3" perspective="isometric-north-west" />
+<BlockImage
+  id="minecraft:chest"
+  scale="2"
+  nbt='{id:"Chest",Items:[{Slot:0b,id:"minecraft:diamond",Count:1b,Damage:0s}]}'
+/>
 ````
 
 ### `<FloatingImage>`
@@ -651,25 +674,28 @@ $$\begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
 
 ### `<QuestLink>`
 
-指向 BetterQuesting 任务的行内链接。点击时默认打开 BetterQuesting 任务 GUI；若该任务的 UUID 出现在某个指南页的 `quest_ids` 前言中，则改为跳转到该页面。
+指向 BetterQuesting 任务的行内链接。点击时默认打开 BetterQuesting 任务 GUI；若该任务 id 出现在某个指南页的 `quest_ids` 前言中，则改为跳转到该页面。
 
 | 属性 | 含义 |
 | --- | --- |
-| `id` | 必填，任务 UUID |
+| `id` | 必填，BetterQuesting 任务 id；支持标准 UUID 字符串和紧凑 Base64 id |
 | `text` | 可选，覆盖显示文本 |
+| `show_tooltip` | 可选布尔值，默认 `true`；设为 `false` 可关闭任务描述 tooltip。也接受别名 `showTooltip` |
 
 按玩家进度在编译时决定外观：
 
 - 已可见 / 已完成的任务渲染为可点击链接（已完成的会被染为绿色并追加 `✓`）
-- 已锁定的任务渲染为不可点击的斜体灰色占位符，使用本地化键 `guidenh.compat.bq.locked`
+- 已锁定但未隐藏的任务仍会渲染为可点击任务链接，因此仍可打开 BetterQuesting 任务界面或对应的索引指南页
 - 隐藏 / 机密的任务渲染为更深的斜体占位符，使用 `guidenh.compat.bq.hidden`
-- 未知 UUID 渲染为红色占位符，使用 `guidenh.compat.bq.missing`
+- 未知任务 id 渲染为红色占位符，使用 `guidenh.compat.bq.missing`
 
 示例：
 
 ````md
 下一步请参考 <QuestLink id="01234567-89ab-cdef-0123-456789abcdef" />。
 <QuestLink id="01234567-89ab-cdef-0123-456789abcdef" text="第二阶段任务" />
+<QuestLink id="01234567-89ab-cdef-0123-456789abcdef" show_tooltip="false" />
+然后再看 <QuestLink id="AAAAAAAAAAAAAAAAAAAMug==" text="紧凑 quest id 示例" />。
 ````
 
 ### `<QuestCard>`
@@ -678,14 +704,17 @@ $$\begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
 
 | 属性 | 含义 |
 | --- | --- |
-| `id` | 必填，任务 UUID |
+| `id` | 必填，BetterQuesting 任务 id；支持标准 UUID 字符串和紧凑 Base64 id |
 | `show_desc` | 可选布尔，默认 `true`；设为 `false` 可隐藏描述正文 |
+| `show_tooltip` | 可选布尔值，默认 `true`；设为 `false` 可关闭可点击标题上的任务描述 tooltip。也接受别名 `showTooltip` |
 
-卡片边框颜色随任务状态变化：已完成绿色、锁定 / 隐藏灰色、缺失红色、可见时使用标准链接色。
+卡片边框颜色随任务状态变化：已完成绿色、锁定 / 隐藏灰色、缺失红色、可见时使用标准链接色。标题在可见、已完成以及锁定但未隐藏时都会保持可点击。
 
 示例：
 
 ````md
 <QuestCard id="01234567-89ab-cdef-0123-456789abcdef" />
 <QuestCard id="01234567-89ab-cdef-0123-456789abcdef" show_desc="false" />
+<QuestCard id="01234567-89ab-cdef-0123-456789abcdef" show_tooltip="false" />
+<QuestCard id="AAAAAAAAAAAAAAAAAAAMug==" />
 ````
